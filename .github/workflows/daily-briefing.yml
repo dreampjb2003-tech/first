@@ -1,0 +1,40 @@
+name: 도화원기 브리핑 (매일 아침)
+
+on:
+  schedule:
+    # 한국시간 오전 6시 30분 (UTC 21:30). 무료 예약 실행은 10~30분 늦어질 수 있음
+    - cron: "30 21 * * *"
+  workflow_dispatch: {} # 'Run workflow' 버튼으로 바로 실행
+
+concurrency:
+  group: daily-briefing
+  cancel-in-progress: false
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Claude Code 설치
+        run: npm install -g @anthropic-ai/claude-code
+      - name: 브리핑 만들고 카톡 보내기
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
+          KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node scripts/run.mjs
+      - name: 결과 파일 보관 (7일)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefing
+          path: out/
+          retention-days: 7

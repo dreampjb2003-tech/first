@@ -10,7 +10,11 @@ function getRedis(): Redis | null {
   return new Redis({ url, token });
 }
 
-const SAMPLE = sample as Briefing;
+// 내 컴퓨터에서 미리보기: PREVIEW_FILE=out/briefing-날짜.json 으로 실행하면 그 파일을 보여줌
+import { readFileSync } from "node:fs";
+const SAMPLE: Briefing = process.env.PREVIEW_FILE
+  ? JSON.parse(readFileSync(process.env.PREVIEW_FILE, "utf8"))
+  : (sample as Briefing);
 
 export async function getLatest(): Promise<Briefing | null> {
   const r = getRedis();
