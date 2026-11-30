@@ -16,14 +16,15 @@
 - 사장님 성장: 경영 주제 순환(숫자 읽기·원가·사람·세무·브랜딩·시스템화·확장 등). 책 추천은 AI가 지어낼 위험이 있어 제외.
 - AI: `claude -p --output-format json --json-schema`, 모델 sonnet, 구독 토큰 CLAUDE_CODE_OAUTH_TOKEN. `--bare` 쓰지 말 것.
 - 자동 실행: GitHub Actions 예약 (KST 6:30쯤 시작 → 7시 전후 도착; 무료 예약은 지연 가능)
-- 대시보드: Next.js(루트 폴더) → Vercel 무료, 저장소 Upstash Redis(접두사 KV, Sensitive OFF)
+- 대시보드: Next.js(루트 폴더) → Vercel 무료 (https://dohwa-briefing.vercel.app, 프로젝트 dohwa-briefing, GitHub main 푸시 시 자동 배포)
+- 저장소: **Upstash 대신 Vercel Blob(비공개, dohwa-store, icn1)** ← Upstash는 사장님 약관 동의가 계속 막혀 변경(2026-11-30). 가입·동의 불필요, 무료. 토큰 BLOB_READ_WRITE_TOKEN (Vercel 환경변수엔 자동 등록됨, GitHub Secrets엔 사장님이 넣어야 함)
 - 카톡: 카카오 '나에게 보내기'(REST API 키 1개), 리스트 템플릿 + [전문보기], 실패 시 텍스트로 재발송, 토큰 자동 갱신
 - **작업 환경이 클라우드라서** 키는 메모장 파일 대신 GitHub Secrets / Vercel 환경변수 화면에 사장님이 직접 붙여넣음. 카카오 첫 로그인은 배포된 사이트의 '카카오 연결' 페이지에서. `claude setup-token`은 사장님 PC에서 실행(토큰이 화면에 찍히지 않게). 키 값은 절대 채팅 요청·출력 금지.
 
 ## 코드 구조
 - `app/` 페이지: `/` 최신, `/b/[날짜]` 특정 날짜, `/archive` 지난 브리핑
 - `components/Briefing.tsx` 화면, `app/globals.css` 디자인(라이트/다크)
-- `lib/types.ts` 브리핑 데이터 형식, `lib/config.ts` 고정 링크(채널·도구·분야), `lib/data.ts` Redis 읽기(KV_REST_API_URL 없으면 샘플)
+- `lib/types.ts` 브리핑 데이터 형식, `lib/config.ts` 고정 링크(채널·도구·분야), `lib/data.ts` 읽기(Blob 없거나 첫 브리핑 전이면 샘플), `lib/blobstore.mjs` Blob 읽기/쓰기
 - `data/sample.json` 샘플 데이터 (`PREVIEW_FILE=out/briefing-날짜.json`으로 실행하면 실제 결과 미리보기)
 - `scripts/run.mjs` 매일 실행 본체 (`--no-kakao`면 카톡 생략). 결과는 `out/`(git 제외)와 Redis에 저장
 - `scripts/lib/queries.mjs` 뉴스·유튜브 검색어, 사장 공부 주제 ← 검색어 고칠 땐 여기만
@@ -32,9 +33,8 @@
 - `scripts/lib/ai.mjs` claude -p 호출(뉴스 2묶음 병렬 + 종합 1회), 셀링포인트 문서를 시스템 프롬프트에 포함, `--tools ""`, 임시 폴더에서 실행
 - `scripts/lib/kakao.mjs` + `lib/kakao-shared.mjs` 카톡 발송·토큰 갱신, `app/api/kakao/login|callback` 첫 연결(이미 연결돼 있으면 덮어쓰기 차단)
 - `.github/workflows/daily-briefing.yml` 매일 UTC 21:30(KST 6:30) + 수동 실행 버튼
-- Redis 키 추가: `kakao:token`, `yt:history`(최근 추천 영상)
 - 이 클라우드 세션에서 Node fetch는 `NODE_USE_ENV_PROXY=1` 필요(GitHub Actions에선 불필요)
-- Redis 키: `briefing:latest`(날짜), `briefing:{날짜}`(전체), `briefing:headline:{날짜}`, `briefing:dates`(정렬 집합, 점수=YYYYMMDD)
+- Blob 경로: `index.json`({latest, dates[{date,headline}]}), `briefings/{날짜}.json`, `kakao/token.json`, `yt-history.json`
 
 ## 진행 상황
 - [x] 0. 계획 확인 (사장님 OK + '사장님 성장' 섹션 추가 요청)
@@ -44,8 +44,9 @@
 - [x] 3. 유튜브 수집: 이상한마케팅 30 / 일반 25 / 성장 15 후보
 - [x] 4. AI 요약: 전체 약 1분(뉴스 21초 + 종합 19초), 기사 9건 선정, 해설이 도화원기 사실 기준으로 구체적. AI가 고른 기사 주소는 나중에 원문으로 변환하도록 수정
 - [x] 카톡 발송 코드·자동 실행 설정 파일 작성 (실제 발송은 키 받은 뒤 확인)
-- [ ] ⚠️ GitHub 푸시 실패(권한 없음) → 사장님이 claude.ai/connect-github 에서 연결 필요
-- [ ] 5. Vercel 배포 + Upstash (Vercel에 KAKAO_REST_API_KEY, 카카오 콘솔에 Web 사이트 도메인 + 리다이렉트 URI `{사이트}/api/kakao/callback` 등록)
+- [x] GitHub 연결 완료, main에 합침(사장님 허락)
+- [x] 5. Vercel 배포(CLI 로그인은 기기 승인 방식) + Blob 저장소 연결, 11/30 브리핑 업로드 완료
+- [ ] 6-준비: 카카오 콘솔(사장님) → KAKAO_REST_API_KEY를 Vercel 환경변수 + GitHub Secrets에. 카카오 콘솔에 사이트 도메인 https://dohwa-briefing.vercel.app, 리다이렉트 URI https://dohwa-briefing.vercel.app/api/kakao/callback 등록 → 사장님이 /api/kakao/login 열어 연결
 - [ ] 6. 카톡 발송
-- [ ] 7. GitHub Actions 매일 자동 실행 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, KV_REST_API_URL, KV_REST_API_TOKEN, KAKAO_REST_API_KEY / Variables: SITE_URL)
+- [ ] 7. GitHub Actions 매일 자동 실행 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
 - [ ] 8. 실사용 후 다듬기

@@ -1,0 +1,5 @@
+export const KAUTH: string;
+export const KAPI: string;
+export const TOKEN_KEY: string;
+export function siteUrl(): string;
+export function toStored(j: any, prev?: any): any;

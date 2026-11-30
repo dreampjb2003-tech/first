@@ -1,50 +1,45 @@
-// 저장: Upstash Redis(KV_REST_API_URL/TOKEN이 있으면) + 항상 out/ 폴더에도 파일로 저장
-import { Redis } from "@upstash/redis";
+// 저장: Vercel Blob(BLOB_READ_WRITE_TOKEN이 있으면) + 항상 out/ 폴더에도 파일로 저장
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hasStore, getJSON, putJSON, P } from "../../lib/blobstore.mjs";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
+export { hasStore };
 
-function redis() {
-  const url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN;
-  return url && token ? new Redis({ url, token }) : null;
+async function readHistory() {
+  if (hasStore()) return (await getJSON(P.ytHistory).catch(() => null)) ?? [];
+  const f = path.join(OUT, "history.json");
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : [];
 }
-
-export const hasRedis = () => !!redis();
 
 // 최근 7일 추천 영상 기록
 export async function getRecentVideoIds(today) {
-  const r = redis();
-  let hist = [];
-  if (r) hist = (await r.get("yt:history")) ?? [];
-  else if (existsSync(path.join(OUT, "history.json"))) hist = JSON.parse(readFileSync(path.join(OUT, "history.json"), "utf8"));
+  const hist = await readHistory();
   const cutoff = new Date(Date.parse(today) - 7 * 864e5).toISOString().slice(0, 10);
   return hist.filter((h) => h.date >= cutoff && h.date < today).flatMap((h) => h.ids);
-}
-
-async function addHistory(date, ids) {
-  const r = redis();
-  let hist = [];
-  if (r) hist = (await r.get("yt:history")) ?? [];
-  else if (existsSync(path.join(OUT, "history.json"))) hist = JSON.parse(readFileSync(path.join(OUT, "history.json"), "utf8"));
-  hist = hist.filter((h) => h.date !== date);
-  hist.push({ date, ids });
-  hist = hist.slice(-30);
-  if (r) await r.set("yt:history", hist);
-  else writeFileSync(path.join(OUT, "history.json"), JSON.stringify(hist, null, 2));
 }
 
 export async function saveBriefing(b) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(path.join(OUT, `briefing-${b.date}.json`), JSON.stringify(b, null, 2));
+
   const ids = [...b.marketing.videos, ...b.growth.videos].map((v) => v.videoId).filter(Boolean);
-  await addHistory(b.date, ids);
-  const r = redis();
-  if (!r) return false;
-  await r.set(`briefing:${b.date}`, b);
-  await r.set(`briefing:headline:${b.date}`, b.headline);
-  await r.zadd("briefing:dates", { score: Number(b.date.replaceAll("-", "")), member: b.date });
-  await r.set("briefing:latest", b.date);
+  let hist = (await readHistory()).filter((h) => h.date !== b.date);
+  hist.push({ date: b.date, ids });
+  hist = hist.slice(-30);
+
+  if (!hasStore()) {
+    writeFileSync(path.join(OUT, "history.json"), JSON.stringify(hist, null, 2));
+    return false;
+  }
+  await putJSON(P.briefing(b.date), b);
+  await putJSON(P.ytHistory, hist);
+  const idx = (await getJSON(P.index).catch(() => null)) ?? { latest: "", dates: [] };
+  idx.dates = [{ date: b.date, headline: b.headline }, ...idx.dates.filter((d) => d.date !== b.date)]
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .slice(0, 365);
+  idx.latest = idx.dates[0].date;
+  await putJSON(P.index, idx);
   return true;
 }

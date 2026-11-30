@@ -1,15 +1,10 @@
 // 카카오 '나에게 보내기': 저장된 토큰 자동 갱신 → 리스트 메시지 → 실패하면 텍스트 메시지
-import { Redis } from "@upstash/redis";
 import { KAUTH, KAPI, TOKEN_KEY, siteUrl, toStored } from "../../lib/kakao-shared.mjs";
-
-function redis() {
-  if (!process.env.KV_REST_API_URL) throw new Error("KV_REST_API_URL 없음");
-  return new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-}
+import { hasStore, getJSON, putJSON } from "../../lib/blobstore.mjs";
 
 async function getAccessToken() {
-  const r = redis();
-  const t = await r.get(TOKEN_KEY);
+  if (!hasStore()) throw new Error("BLOB_READ_WRITE_TOKEN 없음");
+  const t = await getJSON(TOKEN_KEY).catch(() => null);
   if (!t) throw new Error("카카오 연결이 아직 안 됨 (사이트의 /api/kakao/login 에서 연결)");
   // 만료 1시간 전부터는 갱신. 갱신하면 refresh token도 새로 받을 수 있음
   if (t.access_expires_at - Date.now() > 3600e3) return t.access_token;
@@ -19,7 +14,7 @@ async function getAccessToken() {
   });
   const j = await res.json();
   if (!res.ok || !j.access_token) throw new Error(`카카오 토큰 갱신 실패: ${j.error_code ?? ""} ${j.error_description ?? ""}`);
-  await r.set(TOKEN_KEY, toStored(j, t));
+  await putJSON(TOKEN_KEY, toStored(j, t));
   console.log("   카카오 토큰 갱신 완료");
   return j.access_token;
 }

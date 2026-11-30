@@ -26,10 +26,9 @@ jobs:
       - name: 브리핑 만들고 카톡 보내기
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
-          KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: https://dohwa-briefing.vercel.app
         run: node scripts/run.mjs
       - name: 결과 파일 보관 (7일)
         if: always()

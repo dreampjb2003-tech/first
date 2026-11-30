@@ -3,7 +3,7 @@ import { collectNews, decodeGoogleNews } from "./lib/news.mjs";
 import { sleep } from "./lib/net.mjs";
 import { collectYouTube } from "./lib/youtube.mjs";
 import { summarizeNews, makeFinal } from "./lib/ai.mjs";
-import { saveBriefing, getRecentVideoIds, hasRedis } from "./lib/store.mjs";
+import { saveBriefing, getRecentVideoIds, hasStore } from "./lib/store.mjs";
 import { kstToday } from "./lib/net.mjs";
 import { LESSON_TOPICS, ISANGHAN_CHANNEL } from "./lib/queries.mjs";
 
@@ -119,7 +119,7 @@ async function main() {
 
   console.log("5) 저장");
   const saved = await saveBriefing(briefing);
-  console.log(saved ? "   Redis + out/ 폴더에 저장" : "   out/ 폴더에만 저장 (Redis 연결 정보 없음)");
+  console.log(saved ? "   Vercel Blob + out/ 폴더에 저장" : "   out/ 폴더에만 저장 (저장소 연결 정보 없음)");
 
   if (!args.has("--no-kakao")) {
     try {
@@ -127,7 +127,7 @@ async function main() {
       await sendBriefing(briefing);
     } catch (e) {
       console.log("   카톡 발송 건너뜀/실패:", e.message);
-      if (hasRedis()) process.exitCode = 1;
+      if (hasStore()) process.exitCode = 1;
     }
   }
   console.log(`✔ 완료. 기사 ${briefing.categories.reduce((s, c) => s + c.articles.length, 0) + briefing.growth.articles.length}건, 문제 ${issues.length}건`);
