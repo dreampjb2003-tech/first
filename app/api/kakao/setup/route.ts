@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { hasStore, getJSON, putJSON, getKakaoKey } from "@/lib/blobstore.mjs";
+import { KAUTH, TOKEN_KEY, siteUrl } from "@/lib/kakao-shared.mjs";
+
+export const dynamic = "force-dynamic";
+
+function page(title: string, msg: string, status = 200) {
+  return new NextResponse(
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:24px;line-height:1.7;font-size:18px"><h2>${title}</h2><p>${msg}</p><p><a href="/setup">← 다시 하기</a></p></body>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8" } }
+  );
+}
+
+export async function POST(req: Request) {
+  if (!hasStore()) return page("저장소 없음", "저장소 연결이 아직 안 되어 있습니다.", 500);
+  const t = await getJSON<{ refresh_expires_at?: number }>(TOKEN_KEY).catch(() => null);
+  const connected = !!t && (t.refresh_expires_at ?? 0) > Date.now();
+  const form = await req.formData();
+  const raw = String(form.get("key") ?? "").trim();
+  let key = await getKakaoKey();
+  if (raw) {
+    if (!/^[0-9a-f]{32}$/i.test(raw)) {
+      return page("키 모양이 달라요", "REST API 키는 영어와 숫자 32글자예요. 어드민 키나 다른 키가 아닌지 확인하고, 앞뒤 빈칸 없이 다시 붙여넣어 주세요.", 400);
+    }
+    if (connected && key && key !== raw) {
+      return page("이미 연결되어 있어요", "카카오가 이미 연결되어 있어서 키를 바꿀 수 없습니다.", 400);
+    }
+    if (!process.env.KAKAO_REST_API_KEY) await putJSON("kakao/config.json", { rest_api_key: raw, saved_at: new Date().toISOString() });
+    key = raw;
+  }
+  if (!key) return page("키가 비어 있어요", "REST API 키를 붙여넣어 주세요.", 400);
+  if (connected) return page("이미 연결되어 있어요 ✅", "매일 아침 카톡으로 브리핑이 갑니다.");
+  const url = new URL(`${KAUTH}/oauth/authorize`);
+  url.searchParams.set("client_id", key);
+  url.searchParams.set("redirect_uri", `${siteUrl()}/api/kakao/callback`);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "talk_message");
+  return NextResponse.redirect(url.toString(), 303);
+}

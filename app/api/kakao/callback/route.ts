@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { hasStore, getJSON, putJSON } from "@/lib/blobstore.mjs";
-import { KAUTH, TOKEN_KEY, siteUrl, toStored } from "@/lib/kakao-shared.mjs";
+import { hasStore, putJSON, getKakaoKey } from "@/lib/blobstore.mjs";
+import { KAUTH, TOKEN_KEY, siteUrl, toStored, sendBriefingWithToken } from "@/lib/kakao-shared.mjs";
+import { getLatest } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
 
   const body = new URLSearchParams({
     grant_type: "authorization_code",
-    client_id: process.env.KAKAO_REST_API_KEY!,
+    client_id: (await getKakaoKey()) ?? "",
     redirect_uri: `${siteUrl()}/api/kakao/callback`,
     code,
   });
@@ -32,5 +33,16 @@ export async function GET(req: Request) {
     return page("메시지 권한이 빠졌어요", "로그인 동의 화면에서 '카카오톡 메시지 전송'에 체크해야 합니다. 이 페이지를 닫고 다시 연결해 주세요.", 400);
   }
   await putJSON(TOKEN_KEY, toStored(j));
-  return page("카카오 연결 완료 ✅", "이제 매일 아침 '나와의 채팅'으로 브리핑이 갑니다. 이 창은 닫으셔도 됩니다.");
+  // 연결 확인용으로 최신 브리핑을 바로 한 번 보낸다
+  let sent = "";
+  try {
+    const b = await getLatest();
+    if (b) {
+      await sendBriefingWithToken(j.access_token, b);
+      sent = "<br><br>📱 지금 카카오톡 <b>'나와의 채팅'</b>을 열어 보세요. 첫 브리핑을 보냈어요!";
+    }
+  } catch (e) {
+    sent = `<br><br>⚠️ 연결은 됐지만 시험 메시지 발송은 실패했어요: ${String((e as Error).message).slice(0, 200)}`;
+  }
+  return page("카카오 연결 완료 ✅", "이제 매일 아침 '나와의 채팅'으로 브리핑이 갑니다." + sent);
 }

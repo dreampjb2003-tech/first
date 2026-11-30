@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { hasStore, getJSON, putJSON } from "@/lib/blobstore.mjs";
+import { hasStore, getJSON, getKakaoKey } from "@/lib/blobstore.mjs";
 import { KAUTH, TOKEN_KEY, siteUrl } from "@/lib/kakao-shared.mjs";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const key = process.env.KAKAO_REST_API_KEY;
-  if (!key) return new NextResponse("KAKAO_REST_API_KEY가 Vercel 환경변수에 없습니다.", { status: 500 });
+  const key = await getKakaoKey();
+  if (!key) return NextResponse.redirect(new URL("/setup", siteUrl()).toString());
   // 이미 연결돼 있으면 다른 사람이 덮어쓰지 못하게 막음
   if (hasStore()) {
     const t = await getJSON<{ refresh_expires_at?: number }>(TOKEN_KEY).catch(() => null);
