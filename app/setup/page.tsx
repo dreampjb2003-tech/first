@@ -10,7 +10,7 @@ export default function Setup() {
       <div className="card">
         <ol className="steps" style={{ fontSize: 17 }}>
           <li>카카오 개발자 사이트에서 <b>REST API 키</b> 옆 <b>복사</b> 버튼을 누릅니다.</li>
-          <li>아래 칸을 누르고 <b>붙여넣기</b>(Ctrl+V) 합니다.</li>
+          <li>아래 칸을 누르고 <b>붙여넣기</b>(Ctrl+V) 합니다. <span className="muted">(이미 한 번 넣으셨으면 비워 두셔도 됩니다)</span></li>
           <li><b>카카오 연결하기</b> 버튼을 누릅니다.</li>
           <li>카카오 동의 화면에서 <b>카카오톡 메시지 전송</b>에 체크하고 <b>동의하고 계속하기</b>를 누릅니다.</li>
         </ol>

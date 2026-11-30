@@ -16,14 +16,14 @@ export async function POST(req: Request) {
   const t = await getJSON<{ refresh_expires_at?: number }>(TOKEN_KEY).catch(() => null);
   const connected = !!t && (t.refresh_expires_at ?? 0) > Date.now();
   const form = await req.formData();
-  const raw = String(form.get("key") ?? "").trim();
+  const raw = String(form.get("key") ?? "").replace(/\s+/g, "");
   let key = await getKakaoKey();
   if (raw) {
-    if (!/^[0-9a-f]{32}$/i.test(raw)) {
-      return page("키 모양이 달라요", "REST API 키는 영어와 숫자 32글자예요. 어드민 키나 다른 키가 아닌지 확인하고, 앞뒤 빈칸 없이 다시 붙여넣어 주세요.", 400);
+    if (!/^[0-9A-Za-z_-]{20,80}$/.test(raw)) {
+      return page("키 모양이 달라요", "REST API 키는 영어와 숫자로 된 긴 글자예요. 어드민 키나 다른 키가 아닌지 확인하고, 앞뒤 빈칸 없이 다시 붙여넣어 주세요.", 400);
     }
     if (connected && key && key !== raw) {
-      return page("이미 연결되어 있어요", "카카오가 이미 연결되어 있어서 키를 바꿀 수 없습니다.", 400);
+      return page("이미 연결되어 있어요 ✅", "카카오가 이미 연결되어 있습니다. 매일 아침 카톡으로 브리핑이 갑니다.");
     }
     if (!process.env.KAKAO_REST_API_KEY) await putJSON("kakao/config.json", { rest_api_key: raw, saved_at: new Date().toISOString() });
     key = raw;
