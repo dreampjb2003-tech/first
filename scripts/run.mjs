@@ -19,6 +19,17 @@ async function main() {
   const issues = [];
   console.log(`▶ ${date} 브리핑 만들기 시작`);
 
+  // 키 확인: 비어 있으면 2분 넘게 수집한 뒤에야 실패하므로 처음에 바로 알려줌
+  const need = ["CLAUDE_CODE_OAUTH_TOKEN", "BLOB_READ_WRITE_TOKEN"];
+  if (!args.has("--no-kakao")) need.push("KAKAO_REST_API_KEY");
+  const missing = need.filter((k) => !process.env[k]?.trim());
+  if (missing.length && process.env.GITHUB_ACTIONS) {
+    throw new Error(
+      `GitHub Secrets에 키가 없습니다: ${missing.join(", ")}\n` +
+        "   → 저장소 Settings → Secrets and variables → Actions → New repository secret 에서 등록하세요."
+    );
+  }
+
   console.log("1) 뉴스 수집");
   const n = await collectNews();
   issues.push(...n.issues);
