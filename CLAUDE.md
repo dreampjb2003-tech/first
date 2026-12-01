@@ -48,5 +48,5 @@
 - [x] 5. Vercel 배포(CLI 로그인은 기기 승인 방식) + Blob 저장소 연결, 11/30 브리핑 업로드 완료
 - [ ] 6-준비: 카카오 콘솔(사장님) → KAKAO_REST_API_KEY를 Vercel 환경변수 + GitHub Secrets에. 카카오 콘솔에 사이트 도메인 https://dohwa-briefing.vercel.app, 리다이렉트 URI https://dohwa-briefing.vercel.app/api/kakao/callback 등록 → 사장님이 /api/kakao/login 열어 연결
 - [ ] 6. 카톡 발송
-- [ ] 7. GitHub Actions 매일 자동 실행 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
+- [ ] 7. GitHub Actions 매일 자동 실행 ← 12/1 확인: 예약 실행 기록 0건, 수동 실행은 Secrets 3개 모두 비어 있어 AI 단계에서 실패(Not logged in). 시작 시 누락 키 안내 추가 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
 - [ ] 8. 실사용 후 다듬기
