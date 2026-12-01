@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Article, Briefing, StepCard, Video } from "@/lib/types";
 import { BRIEFING_NAME, CHANNELS, TOOLS } from "@/lib/config";
+import ContentStudio from "./ContentStudio";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -105,6 +106,7 @@ export default function BriefingView({ b }: { b: Briefing }) {
       <nav className="chips" aria-label="바로가기">
         <a href="#summary">요약</a>
         <a href="#news">뉴스 {newsCount}</a>
+        {b.content && <a href="#content">오늘의 콘텐츠</a>}
         <a href="#marketing">마케팅</a>
         <a href="#growth">사장님 성장</a>
         <Link href="/archive">지난 브리핑</Link>
@@ -148,6 +150,14 @@ export default function BriefingView({ b }: { b: Briefing }) {
           </div>
         ))}
       </section>
+
+      {b.content && (
+        <section id="content">
+          <h2 className="section-title">오늘의 콘텐츠</h2>
+          <p className="muted small content-help">AI가 쓴 초안입니다. 읽어 보시고 [복사] → 앱에 붙여넣기 하세요.</p>
+          <ContentStudio c={b.content} />
+        </section>
+      )}
 
       <section id="marketing">
         <h2 className="section-title">마케팅</h2>

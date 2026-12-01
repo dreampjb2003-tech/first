@@ -2,10 +2,10 @@
 import { collectNews, decodeGoogleNews } from "./lib/news.mjs";
 import { sleep } from "./lib/net.mjs";
 import { collectYouTube } from "./lib/youtube.mjs";
-import { summarizeNews, makeFinal } from "./lib/ai.mjs";
+import { summarizeNews, makeFinal, makeContent } from "./lib/ai.mjs";
 import { saveBriefing, getRecentVideoIds, hasStore } from "./lib/store.mjs";
 import { kstToday } from "./lib/net.mjs";
-import { LESSON_TOPICS, ISANGHAN_CHANNEL } from "./lib/queries.mjs";
+import { LESSON_TOPICS, ISANGHAN_CHANNEL, CONTENT_THEMES } from "./lib/queries.mjs";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const CAT_ORDER = ["local", "trend", "cost", "policy", "platform", "marketing", "industry"];
@@ -16,6 +16,7 @@ async function main() {
   const weekday = WEEK[new Date(date + "T00:00:00Z").getUTCDay()];
   const dayNum = Math.floor(Date.parse(date) / 864e5);
   const lessonTopic = LESSON_TOPICS[dayNum % LESSON_TOPICS.length];
+  const theme = CONTENT_THEMES[dayNum % CONTENT_THEMES.length];
   const issues = [];
   console.log(`▶ ${date} 브리핑 만들기 시작`);
 
@@ -81,10 +82,16 @@ async function main() {
     .flatMap(([k, arr]) => arr.map((a) => `- [${n.news[k].name}] ${a.title}\n  영향: ${a.impact}\n  할 일: ${a.todo}`))
     .join("\n");
 
-  console.log("4) AI 종합 브리핑 (핵심 3가지·목표·마케팅·사장 공부)");
+  console.log("4) AI 종합 브리핑 (핵심 3가지·목표·마케팅·사장 공부) + 오늘의 콘텐츠");
   const recentIds = await getRecentVideoIds(date);
   const t2 = Date.now();
-  const f = await makeFinal({ date, weekday, picksText, youtube: yt, recentIds, lessonTopic });
+  // 콘텐츠는 실패해도 브리핑은 그대로 보냄
+  const [f, content] = await Promise.all([
+    makeFinal({ date, weekday, picksText, youtube: yt, recentIds, lessonTopic }),
+    makeContent({ date, weekday, theme })
+      .then((c) => ({ theme, ...c }))
+      .catch((e) => { issues.push(`오늘의 콘텐츠 만들기 실패: ${e.message.slice(0, 120)}`); return undefined; }),
+  ]);
   console.log(`   ${Math.round((Date.now() - t2) / 1000)}초`);
 
   // 영상 검증: 실제 검색된 영상만
@@ -125,6 +132,7 @@ async function main() {
     categories: CAT_ORDER.map((k) => ({ key: k, name: n.news[k].name, articles: byKey[k] ?? [] })),
     marketing: { tip: f.marketingTip, videos: mVideos },
     growth: { lesson: { topic: lessonTopic, ...f.lesson }, articles: byKey.growth ?? [], videos: gVideos },
+    content,
     issues,
   };
 

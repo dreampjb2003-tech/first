@@ -169,3 +169,79 @@ ${videoList(youtube.general) || "(없음)"}
 ${videoList(youtube.growth) || "(없음)"}`;
   return runClaude(prompt, FINAL_SCHEMA, "종합 브리핑");
 }
+
+const CONTENT_SCHEMA = {
+  type: "object",
+  properties: {
+    blog: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "네이버 블로그 제목. '김포 장기동' 등 검색어 자연스럽게 포함, 35자 이내" },
+        body: { type: "string", description: "본문 1,200~1,800자. 소제목은 ■로 시작. 사진 넣을 곳은 [사진: 무엇을 찍은 사진] 한 줄로 표시(4~6곳). 마지막에 위치·영업시간·주차·네이버 예약 안내" },
+        tags: { type: "array", items: str, description: "태그 8~12개, # 없이" },
+      },
+      required: ["title", "body", "tags"],
+    },
+    place: {
+      type: "object",
+      properties: { body: { type: "string", description: "네이버 플레이스 '소식' 글. 300자 이내, 핵심만" } },
+      required: ["body"],
+    },
+    daangn: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "당근 비즈프로필 소식 제목, 25자 이내, 동네 이웃에게 말하듯" },
+        body: { type: "string", description: "본문 400자 이내. 장기동·운양동 이웃에게 친근하게" },
+      },
+      required: ["title", "body"],
+    },
+    shortVideo: {
+      type: "object",
+      description: "인스타 릴스·유튜브 쇼츠 공용 15~30초 영상 대본. 사장님이 휴대폰으로 바로 찍을 수 있는 장면만",
+      properties: {
+        hook: { type: "string", description: "첫 2초 화면 큰 자막(스크롤을 멈추게 하는 한 줄)" },
+        scenes: {
+          type: "array",
+          description: "장면 4~6개",
+          items: {
+            type: "object",
+            properties: { shot: { type: "string", description: "찍을 장면(예: 웍에 불 올라오는 순간 가까이)" }, text: { type: "string", description: "화면 자막 20자 이내" } },
+            required: ["shot", "text"],
+          },
+        },
+        caption: { type: "string", description: "인스타 본문 글 300자 이내" },
+        hashtags: { type: "array", items: str, description: "해시태그 10~15개, # 없이" },
+      },
+      required: ["hook", "scenes", "caption", "hashtags"],
+    },
+    youtube: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "유튜브 쇼츠 제목 40자 이내" },
+        description: { type: "string", description: "설명 300자 이내, 위치·예약 안내 포함" },
+        tags: { type: "array", items: str, description: "태그 8~12개" },
+      },
+      required: ["title", "description", "tags"],
+    },
+  },
+  required: ["blog", "place", "daangn", "shortVideo", "youtube"],
+};
+
+// 오늘의 콘텐츠: 블로그·플레이스·당근·릴스/쇼츠·유튜브 게시물 초안 (뉴스와 무관해서 종합 브리핑과 동시에 실행)
+export async function makeContent({ date, weekday, theme }) {
+  const prompt = `오늘은 ${date} (${weekday}요일)입니다. 오늘 도화원기가 올릴 홍보 게시물을 플랫폼별로 써 주세요.
+오늘의 주제: "${theme}"
+시기(연말·계절·요일)에 맞게 쓰세요.
+
+[반드시 지킬 것]
+- 이 글은 손님이 읽는 글입니다. 사장님 시점(1인칭, "저희 도화원기")으로, 존댓말로 씁니다.
+- 셀링포인트 문서에 있는 사실·메뉴·가격만 씁니다. 없는 메뉴·가격·이벤트·할인·수상·방송 출연을 지어내지 않습니다.
+- 문서의 증거표에서 '내부 사업 판단에 사용'인 숫자(월매출·순수익률·평균 결제금액)는 손님용 글에 절대 쓰지 않습니다. 리뷰 개수도 쓰지 않습니다.
+- 손님 후기나 리뷰를 지어내지 않습니다. "손님들이 ~라고 하셨다" 같은 가짜 인용 금지.
+- 핵심 메시지: 일반 중국집도 일반 술집도 아닌, 제대로 만든 중식요리를 여러 개 펼쳐놓고 술과 함께 모임을 즐기는 곳. 장소를 고른 사람이 "오늘 장소 잘 골랐다"는 말을 듣는 곳.
+- "빨리 나온다" 금지(주문 후 조리). 단체는 미리 예약하면 준비가 수월하다는 식으로 안내합니다.
+- 주차는 매장 앞 2대 + 도보 약 3분 공영주차장으로 정확히 안내합니다.
+- 과장 광고 표현(최고, 1등, 무조건 등)과 경쟁 가게 비하 금지.
+- 블로그·당근·플레이스·인스타 글이 서로 똑같은 문장이 되지 않게 플랫폼 성격에 맞게 다르게 씁니다.`;
+  return runClaude(prompt, CONTENT_SCHEMA, "오늘의 콘텐츠");
+}
