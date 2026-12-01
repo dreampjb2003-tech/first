@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import sample from "@/data/sample.json";
 import { hasStore, getJSON, P } from "./blobstore.mjs";
-import type { Briefing, ArchiveItem } from "./types";
+import type { Briefing, ArchiveItem, Content } from "./types";
 
 // 저장소(Vercel Blob)가 연결돼 있으면 거기서, 아니면 샘플로 보여준다.
 // 내 컴퓨터 미리보기: PREVIEW_FILE=out/briefing-날짜.json
@@ -44,4 +44,12 @@ export async function getArchive(): Promise<ArchiveItem[]> {
     ];
   }
   return (await getIndex())?.dates ?? [];
+}
+
+// 최근 브리핑들에 들어 있는 '오늘의 콘텐츠' (콘텐츠 페이지용, 최신순)
+export async function getRecentContents(days = 14): Promise<(Content & { date: string })[]> {
+  if (!hasStore()) return [];
+  const dates = ((await getIndex())?.dates ?? []).slice(0, days).map((d) => d.date);
+  const list = await Promise.all(dates.map((d) => getByDate(d)));
+  return list.flatMap((b) => (b?.content ? [{ ...b.content, date: b.date }] : []));
 }

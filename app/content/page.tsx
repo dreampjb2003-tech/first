@@ -2,16 +2,16 @@ import Link from "next/link";
 import ContentStudio from "@/components/ContentStudio";
 import { BRIEFING_NAME } from "@/lib/config";
 import { CONTENT_SETS } from "@/lib/content-sets";
-import { getLatest } from "@/lib/data";
+import { getRecentContents } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "콘텐츠 · 도화원기" };
 
 export default async function ContentPage() {
-  const b = await getLatest().catch(() => null);
-  const daily = b && !b.isSample && b.content ? { ...b.content, date: b.date } : null;
-  const sets = [...(daily ? [{ ...daily, note: "오늘 아침 브리핑과 함께 AI가 자동으로 쓴 글" }] : []), ...CONTENT_SETS];
+  // 매일 아침 자동으로 쓴 글(최근 14일) + 따로 만든 세트, 날짜 최신순
+  const daily = (await getRecentContents(14).catch(() => [])).map((c) => ({ ...c, note: "매일 아침 AI가 자동으로 쓴 글" }));
+  const sets = [...daily, ...CONTENT_SETS].sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <main className="wrap">
