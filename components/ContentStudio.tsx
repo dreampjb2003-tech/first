@@ -65,7 +65,10 @@ export default function ContentStudio({ c }: { c: Content }) {
 
   return (
     <div className="card studio">
-      <p className="eyebrow">주제 · {c.theme}</p>
+      <p className="eyebrow">
+        주제 · {c.theme}
+        {c.hookStyle && <> · 후킹: {c.hookStyle}</>}
+      </p>
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button
@@ -120,6 +123,11 @@ export default function ContentStudio({ c }: { c: Content }) {
         <div className="post">
           <h4>첫 2초 큰 자막</h4>
           <p className="post-title">{c.shortVideo.hook}</p>
+          {c.shortVideo.hookOptions && c.shortVideo.hookOptions.length > 1 && (
+            <p className="muted small">
+              다른 후보: {c.shortVideo.hookOptions.filter((h) => h !== c.shortVideo.hook).join(" / ")}
+            </p>
+          )}
           <h4>찍을 장면 (15~30초)</h4>
           <ol className="steps">
             {c.shortVideo.scenes.map((s, i) => (

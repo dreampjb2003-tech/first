@@ -176,8 +176,8 @@ const CONTENT_SCHEMA = {
     blog: {
       type: "object",
       properties: {
-        title: { type: "string", description: "네이버 블로그 제목. '김포 장기동' 등 검색어 자연스럽게 포함, 35자 이내" },
-        body: { type: "string", description: "본문 1,200~1,800자. 소제목은 ■로 시작. 사진 넣을 곳은 [사진: 무엇을 찍은 사진] 한 줄로 표시(4~6곳). 마지막에 위치·영업시간·주차·네이버 예약 안내" },
+        title: { type: "string", description: "네이버 블로그 제목. 앞부분에 '김포 장기동 회식' 같은 검색어 + 뒷부분에 클릭하고 싶은 후킹 문구, 40자 이내" },
+        body: { type: "string", description: "본문 1,200~1,800자. 첫 3문장 안에 오늘의 후킹(공감·반전·질문)으로 시작하고, 끝까지 읽게 만들 것. 소제목은 ■로 시작. 사진 넣을 곳은 [사진: 무엇을 찍은 사진] 한 줄로 표시(4~6곳). 마지막에 위치·영업시간·주차·네이버 예약 안내" },
         tags: { type: "array", items: str, description: "태그 8~12개, # 없이" },
       },
       required: ["title", "body", "tags"],
@@ -190,7 +190,7 @@ const CONTENT_SCHEMA = {
     daangn: {
       type: "object",
       properties: {
-        title: { type: "string", description: "당근 비즈프로필 소식 제목, 25자 이내, 동네 이웃에게 말하듯" },
+        title: { type: "string", description: "당근 비즈프로필 소식 제목, 25자 이내, 동네 이웃에게 말하듯 + 궁금해서 누르게" },
         body: { type: "string", description: "본문 400자 이내. 장기동·운양동 이웃에게 친근하게" },
       },
       required: ["title", "body"],
@@ -199,7 +199,8 @@ const CONTENT_SCHEMA = {
       type: "object",
       description: "인스타 릴스·유튜브 쇼츠 공용 15~30초 영상 대본. 사장님이 휴대폰으로 바로 찍을 수 있는 장면만",
       properties: {
-        hook: { type: "string", description: "첫 2초 화면 큰 자막(스크롤을 멈추게 하는 한 줄)" },
+        hookOptions: { type: "array", items: str, description: "첫 2초 큰 자막 후보 3개. 서로 다른 각도, 각 18자 이내" },
+        hook: { type: "string", description: "hookOptions 중 가장 강한 것 1개(그대로 복사)" },
         scenes: {
           type: "array",
           description: "장면 4~6개",
@@ -209,15 +210,15 @@ const CONTENT_SCHEMA = {
             required: ["shot", "text"],
           },
         },
-        caption: { type: "string", description: "인스타 본문 글 300자 이내" },
+        caption: { type: "string", description: "인스타 본문 글 300자 이내. 첫 줄(더보기 전에 보이는 부분)이 후킹 문장" },
         hashtags: { type: "array", items: str, description: "해시태그 10~15개, # 없이" },
       },
-      required: ["hook", "scenes", "caption", "hashtags"],
+      required: ["hookOptions", "hook", "scenes", "caption", "hashtags"],
     },
     youtube: {
       type: "object",
       properties: {
-        title: { type: "string", description: "유튜브 쇼츠 제목 40자 이내" },
+        title: { type: "string", description: "유튜브 쇼츠 제목 40자 이내, 후킹 문구로 시작" },
         description: { type: "string", description: "설명 300자 이내, 위치·예약 안내 포함" },
         tags: { type: "array", items: str, description: "태그 8~12개" },
       },
@@ -228,9 +229,17 @@ const CONTENT_SCHEMA = {
 };
 
 // 오늘의 콘텐츠: 블로그·플레이스·당근·릴스/쇼츠·유튜브 게시물 초안 (뉴스와 무관해서 종합 브리핑과 동시에 실행)
-export async function makeContent({ date, weekday, theme }) {
+export async function makeContent({ date, weekday, theme, hookStyle }) {
   const prompt = `오늘은 ${date} (${weekday}요일)입니다. 오늘 도화원기가 올릴 홍보 게시물을 플랫폼별로 써 주세요.
 오늘의 주제: "${theme}"
+오늘의 후킹 방식: ${hookStyle}
+
+[후킹 규칙] 사람들은 첫 1~2초, 첫 줄만 보고 넘길지 정합니다.
+- 릴스·쇼츠 첫 자막, 블로그 제목·첫 문장, 인스타 첫 줄, 당근 제목, 유튜브 제목은 모두 '오늘의 후킹 방식'으로 강하게 씁니다.
+- 후킹은 손님(모임 장소를 정하는 사람)의 마음에서 시작합니다. 가게 자랑("저희는 맛집입니다")으로 시작하지 않습니다.
+- 강하되 거짓 없이: 사실과 다른 과장, 낚시성 거짓말, 없는 이벤트·할인으로 후킹하지 않습니다. 후킹으로 꺼낸 걱정·궁금증은 같은 글 안에서 문서의 실제 증거로 반드시 답합니다.
+- 흔한 말(맛있다·분위기 좋다·정성껏·가성비·모임하기 좋다)로 후킹하지 않습니다.
+- 릴스·쇼츠 장면은 첫 장면이 후킹 자막과 딱 맞는, 눈을 붙잡는 장면(웍 불꽃, 요리가 테이블에 깔리는 순간 등)이어야 합니다.
 시기(연말·계절·요일)에 맞게 쓰세요.
 
 [반드시 지킬 것]

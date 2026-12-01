@@ -5,7 +5,7 @@ import { collectYouTube } from "./lib/youtube.mjs";
 import { summarizeNews, makeFinal, makeContent } from "./lib/ai.mjs";
 import { saveBriefing, getRecentVideoIds, hasStore } from "./lib/store.mjs";
 import { kstToday } from "./lib/net.mjs";
-import { LESSON_TOPICS, ISANGHAN_CHANNEL, CONTENT_THEMES } from "./lib/queries.mjs";
+import { LESSON_TOPICS, ISANGHAN_CHANNEL, CONTENT_THEMES, HOOK_STYLES } from "./lib/queries.mjs";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const CAT_ORDER = ["local", "trend", "cost", "policy", "platform", "marketing", "industry"];
@@ -17,6 +17,7 @@ async function main() {
   const dayNum = Math.floor(Date.parse(date) / 864e5);
   const lessonTopic = LESSON_TOPICS[dayNum % LESSON_TOPICS.length];
   const theme = CONTENT_THEMES[dayNum % CONTENT_THEMES.length];
+  const hookStyle = HOOK_STYLES[dayNum % HOOK_STYLES.length]; // 주제(8개)와 주기(7개)가 달라 매일 조합이 바뀜
   const issues = [];
   console.log(`▶ ${date} 브리핑 만들기 시작`);
 
@@ -88,8 +89,8 @@ async function main() {
   // 콘텐츠는 실패해도 브리핑은 그대로 보냄
   const [f, content] = await Promise.all([
     makeFinal({ date, weekday, picksText, youtube: yt, recentIds, lessonTopic }),
-    makeContent({ date, weekday, theme })
-      .then((c) => ({ theme, ...c }))
+    makeContent({ date, weekday, theme, hookStyle })
+      .then((c) => ({ theme, hookStyle: hookStyle.split(":")[0], ...c }))
       .catch((e) => { issues.push(`오늘의 콘텐츠 만들기 실패: ${e.message.slice(0, 120)}`); return undefined; }),
   ]);
   console.log(`   ${Math.round((Date.now() - t2) / 1000)}초`);

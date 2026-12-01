@@ -54,10 +54,11 @@ export type Briefing = {
 // 오늘의 콘텐츠: AI가 쓴 게시물 초안
 export type Content = {
   theme: string;
+  hookStyle?: string; // 오늘의 후킹 방식
   blog: { title: string; body: string; tags: string[] }; // 네이버 블로그
   place: { body: string }; // 네이버 플레이스 소식
   daangn: { title: string; body: string }; // 당근 비즈프로필 소식
-  shortVideo: { hook: string; scenes: { shot: string; text: string }[]; caption: string; hashtags: string[] }; // 릴스·쇼츠
+  shortVideo: { hook: string; hookOptions?: string[]; scenes: { shot: string; text: string }[]; caption: string; hashtags: string[] }; // 릴스·쇼츠
   youtube: { title: string; description: string; tags: string[] }; // 유튜브(쇼츠) 업로드용
 };
 
