@@ -65,7 +65,7 @@ export default function ContentStudio({ c }: { c: Content }) {
 
   return (
     <div className="card studio">
-      <p className="eyebrow">오늘의 주제 · {c.theme}</p>
+      <p className="eyebrow">주제 · {c.theme}</p>
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button

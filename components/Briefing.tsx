@@ -106,7 +106,7 @@ export default function BriefingView({ b }: { b: Briefing }) {
       <nav className="chips" aria-label="바로가기">
         <a href="#summary">요약</a>
         <a href="#news">뉴스 {newsCount}</a>
-        {b.content && <a href="#content">오늘의 콘텐츠</a>}
+        <Link href="/content">콘텐츠</Link>
         <a href="#marketing">마케팅</a>
         <a href="#growth">사장님 성장</a>
         <Link href="/archive">지난 브리핑</Link>
@@ -156,6 +156,7 @@ export default function BriefingView({ b }: { b: Briefing }) {
           <h2 className="section-title">오늘의 콘텐츠</h2>
           <p className="muted small content-help">AI가 쓴 초안입니다. 읽어 보시고 [복사] → 앱에 붙여넣기 하세요.</p>
           <ContentStudio c={b.content} />
+          <Link href="/content" className="more-link">지난 콘텐츠 모두 보기 →</Link>
         </section>
       )}
 

@@ -53,5 +53,6 @@
 - [ ] 7. GitHub Actions 매일 자동 실행 ← 12/1 확인: 예약 실행 기록 0건, 수동 실행은 Secrets 3개 모두 비어 있어 AI 단계에서 실패(Not logged in). 시작 시 누락 키 안내 추가 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
 - [ ] 8. 실사용 후 다듬기
 - [x] 9-1. 오늘의 콘텐츠 글 자동 작성 + 대시보드 복사 버튼 (`scripts/lib/ai.mjs` makeContent, `components/ContentStudio.tsx`), 시험 생성 24초
+- [x] 9-1b. `/content` 콘텐츠 페이지(저장된 세트 `data/content/*.json` + `lib/content-sets.ts`에 한 줄 등록, 최신 브리핑의 자동 콘텐츠도 표시). 12/1 세트는 사장님 업로드 문서(8/23)+마스터 문서 기준 수작업
 - [ ] 9-2. 사진·영상 올리면 릴스/쇼츠 자동 편집(자막)
 - [ ] 9-3. 인스타 릴스·유튜브 쇼츠 자동 업로드 (인스타 프로페셔널 계정+페북 페이지, 구글 클라우드 YouTube API 필요. 유튜브는 구글 심사 전엔 비공개 업로드만)
