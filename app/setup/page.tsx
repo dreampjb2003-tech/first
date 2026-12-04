@@ -28,6 +28,15 @@ export default function Setup() {
         </form>
         <p className="muted small">키는 화면에 보이지 않게 가려지고, 비공개 저장소에만 저장됩니다.</p>
       </div>
+      <div className="card">
+        <h2 style={{ fontSize: 20, marginTop: 0 }}>시험 카톡 보내기</h2>
+        <p style={{ fontSize: 17 }}>이미 연결하셨다면 이 단추를 눌러 보세요. 카카오톡 <b>&apos;나와의 채팅&apos;</b>으로 브리핑이 바로 옵니다.</p>
+        <form method="post" action="/api/kakao/test">
+          <button type="submit" className="btn" style={{ width: "100%", border: 0, fontSize: 18, cursor: "pointer" }}>
+            시험 카톡 보내기
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
