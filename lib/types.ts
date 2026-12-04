@@ -31,6 +31,14 @@ export type StepCard = {
   steps: string[];
 };
 
+// 스마트플레이스 도우미 (매주 월요일 새로 만들고, 그 주 내내 보여 줌)
+export type SmartPlace = {
+  weekOf: string; // 만든 날짜 (월요일)
+  post: { title: string; body: string; photo: string }; // 소식 글 + 같이 올릴 사진 추천
+  coupon: { name: string; condition: string; why: string }; // 쿠폰 아이디어
+  todos: StepCard[]; // 이번 주 스마트플레이스 할 일 3가지
+};
+
 export type Briefing = {
   date: string; // YYYY-MM-DD (한국 날짜)
   generatedAt: string;
@@ -47,6 +55,7 @@ export type Briefing = {
     articles: Article[];
     videos: Video[];
   };
+  smartplace?: SmartPlace;
   issues: string[]; // 수집·생성 중 생긴 문제 목록
 };
 

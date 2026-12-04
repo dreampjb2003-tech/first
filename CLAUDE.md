@@ -51,3 +51,9 @@
 - [ ] 6. 카톡 발송
 - [ ] 7. GitHub Actions 매일 자동 실행 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
 - [ ] 8. 실사용 후 다듬기
+- [x] /setup에 '시험 카톡 보내기' 단추(1분 1회). 토큰 갱신은 `lib/kakao-shared.mjs`의 getAccessToken 공통. 연결 고장(갱신 실패) 시 또는 같은 키를 붙여넣으면 다시 연결 허용, 카카오 로그인은 prompt=login(QR로 휴대폰 계정 고르기)
+  - 12/4 상태: 시험 발송 '보냈어요'인데 휴대폰 나와의 채팅에 없음 → 다른 카카오 계정으로 연결된 듯. QR 로그인으로 다시 연결 안내함. 클라이언트 시크릿 끄기 안내함(KOE010)
+  - GitHub Actions 실패 원인: Secrets 3개 모두 비어 있음(Not logged in). 카카오 키는 Blob에 있어 Secret 불필요. CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN 필요
+- [x] 스마트플레이스 도우미(사장님 기능 1순위): 매주 월요일(또는 `--smartplace`, 7일 지나면) AI가 소식 글·쿠폰 아이디어·할 일 3개 → Blob `smartplace/latest.json`, 브리핑에 `smartplace`로 붙여 그 주 내내 표시, [글 복사하기] 단추. 네이버는 자동 글쓰기 불가 → 사장님이 붙여넣기
+  - 다음 후보: 리뷰 답글 도우미, 숫자 기록장(주 1회 유입·예약·매출), 경쟁점 모니터링
+- 사장님: 58세, 인터넷 느림 → 초등학생 수준 쉬운 말, 예시, 한 번에 한 단계, 사진(스크린샷)으로 확인

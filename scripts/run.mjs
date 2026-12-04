@@ -2,8 +2,8 @@
 import { collectNews, decodeGoogleNews } from "./lib/news.mjs";
 import { sleep } from "./lib/net.mjs";
 import { collectYouTube } from "./lib/youtube.mjs";
-import { summarizeNews, makeFinal } from "./lib/ai.mjs";
-import { saveBriefing, getRecentVideoIds, hasStore } from "./lib/store.mjs";
+import { summarizeNews, makeFinal, makeSmartplace } from "./lib/ai.mjs";
+import { saveBriefing, getRecentVideoIds, hasStore, getSmartplace, saveSmartplace } from "./lib/store.mjs";
 import { kstToday } from "./lib/net.mjs";
 import { LESSON_TOPICS, ISANGHAN_CHANNEL } from "./lib/queries.mjs";
 
@@ -106,6 +106,20 @@ async function main() {
   mVideos = mVideos.slice(0, 3);
   if (mVideos.length < 3) issues.push(`추천 영상이 ${mVideos.length}개뿐`);
 
+  // 스마트플레이스 도우미: 월요일(또는 --smartplace, 또는 7일 넘게 안 만들었으면) 새로 만들고, 아니면 이번 주 것을 그대로
+  let smartplace = await getSmartplace().catch(() => null);
+  const stale = !smartplace || Date.parse(date) - Date.parse(smartplace.weekOf) >= 7 * 864e5;
+  if (weekday === "월" || args.has("--smartplace") || stale) {
+    console.log("4-2) AI 스마트플레이스 도우미 (이번 주 소식 글·쿠폰·할 일)");
+    try {
+      const sp = await makeSmartplace({ date, weekday, picksText });
+      smartplace = { weekOf: date, post: sp.post, coupon: sp.coupon, todos: sp.todos.slice(0, 3) };
+      await saveSmartplace(smartplace);
+    } catch (e) {
+      issues.push(`스마트플레이스 도우미 만들기 실패: ${String(e.message).slice(0, 120)}`);
+    }
+  }
+
   const briefing = {
     date,
     generatedAt: new Date().toISOString(),
@@ -114,6 +128,7 @@ async function main() {
     categories: CAT_ORDER.map((k) => ({ key: k, name: n.news[k].name, articles: byKey[k] ?? [] })),
     marketing: { tip: f.marketingTip, videos: mVideos },
     growth: { lesson: { topic: lessonTopic, ...f.lesson }, articles: byKey.growth ?? [], videos: gVideos },
+    ...(smartplace ? { smartplace } : {}),
     issues,
   };
 

@@ -169,3 +169,48 @@ ${videoList(youtube.general) || "(없음)"}
 ${videoList(youtube.growth) || "(없음)"}`;
   return runClaude(prompt, FINAL_SCHEMA, "종합 브리핑");
 }
+
+// ===== 스마트플레이스 도우미 (매주 월요일) =====
+const SMARTPLACE_SCHEMA = {
+  type: "object",
+  properties: {
+    post: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "소식 제목 30자 이내" },
+        body: { type: "string", description: "소식 본문 300~500자. 줄바꿈 포함. 이모지 2~4개. 마지막 줄은 예약 안내(네이버 예약)" },
+        photo: { type: "string", description: "같이 올릴 사진 추천 1문장 (어떤 음식·장면을 어떻게 찍을지)" },
+      },
+      required: ["title", "body", "photo"],
+    },
+    coupon: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "쿠폰 이름 20자 이내" },
+        condition: { type: "string", description: "사용 조건 (요일·인원·메뉴). 금액·할인율을 쓸 땐 원가를 해치지 않게 서비스 메뉴 위주" },
+        why: { type: "string", description: "이 쿠폰이 이번 주에 필요한 이유 1~2문장" },
+      },
+      required: ["name", "condition", "why"],
+    },
+    todos: { type: "array", items: stepCard, description: "이번 주 스마트플레이스 할 일 정확히 3개. 각 steps 2~4개, 스마트플레이스 화면에서 누를 메뉴 이름까지 쉽게" },
+  },
+  required: ["post", "coupon", "todos"],
+};
+
+export async function makeSmartplace({ date, weekday, picksText }) {
+  const prompt = `오늘은 ${date} (${weekday}요일)입니다. 이번 한 주(오늘부터 7일) 동안 쓸 '네이버 스마트플레이스 도우미' 내용을 만드세요.
+사장님은 58세이고 인터넷이 느리십니다. 초등학생도 이해할 쉬운 말로 쓰세요.
+
+[목표] 월매출 약 2,000만 원 → 2배 이상. 우선순위: 단체 모임(5명 이상 회식·모임) > 평일 손님 > 2인 세트 이용 > 인스타그램.
+[시기] 날짜를 보고 계절·연말연시·명절·월초/월말·평일/주말 흐름을 반영하세요.
+
+[이번 주 참고 뉴스]
+${picksText || "(없음)"}
+
+[만들 것]
+1. post: 스마트플레이스 '소식'에 그대로 붙여 넣을 글. 이번 주 가장 중요한 우선순위 하나(보통 단체 모임)에 집중. 장소를 고르는 사람(총무·모임 주선자)이 "여기로 하면 칭찬받겠다"고 느끼게. 실제 메뉴·세트 가격·최대 인원 등은 문서에 있는 것만.
+2. coupon: 스마트플레이스 쿠폰 아이디어 1개. 평일 손님 또는 단체 모임을 늘리는 쪽. 문서에 없는 가격·할인율을 단정하지 말고, 할인보다 '서비스 메뉴 1개' 같은 방식을 우선.
+3. todos: 이번 주 스마트플레이스에서 할 일 3가지 (예: 대표 사진 바꾸기, 메뉴 사진·설명 보강, 단체석·주차 정보 채우기, 예약 상품 정리, 리뷰 답글, 대표 키워드 점검). 각 할 일은 why에 '왜 매출에 도움이 되는지' 1문장, steps에 누를 곳까지 쉽게.
+- 리뷰 개수·별점 숫자는 쓰지 마세요. "빨리 나온다" 금지. 경쟁사 언급 금지.`;
+  return runClaude(prompt, SMARTPLACE_SCHEMA, "스마트플레이스");
+}

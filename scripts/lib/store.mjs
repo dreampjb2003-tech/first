@@ -20,6 +20,19 @@ export async function getRecentVideoIds(today) {
   return hist.filter((h) => h.date >= cutoff && h.date < today).flatMap((h) => h.ids);
 }
 
+// 이번 주 스마트플레이스 도우미 (저장소 없으면 out/ 폴더)
+export async function getSmartplace() {
+  if (hasStore()) return await getJSON(P.smartplace).catch(() => null);
+  const f = path.join(OUT, "smartplace.json");
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
+}
+
+export async function saveSmartplace(sp) {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(path.join(OUT, "smartplace.json"), JSON.stringify(sp, null, 2));
+  if (hasStore()) await putJSON(P.smartplace, sp);
+}
+
 export async function saveBriefing(b) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(path.join(OUT, `briefing-${b.date}.json`), JSON.stringify(b, null, 2));

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { Article, Briefing, StepCard, Video } from "@/lib/types";
+import type { Article, Briefing, SmartPlace, StepCard, Video } from "@/lib/types";
+import CopyButton from "./CopyButton";
 import { BRIEFING_NAME, CHANNELS, TOOLS } from "@/lib/config";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -90,6 +91,63 @@ function VideoItem({ v }: { v: Video }) {
   );
 }
 
+function SmartPlaceSection({ sp }: { sp: SmartPlace }) {
+  const [, m, d] = sp.weekOf.split("-").map(Number);
+  const postText = `${sp.post.title}\n\n${sp.post.body}`;
+  return (
+    <section id="smartplace">
+      <h2 className="section-title">스마트플레이스 도우미</h2>
+      <p className="muted small">{m}월 {d}일에 만든 이번 주 내용입니다. 매주 월요일에 새로 바뀝니다.</p>
+      <div className="card sp-post">
+        <p className="eyebrow">① 이번 주 소식 글 · 복사해서 붙여넣기만 하세요</p>
+        <h3 className="card-title">{sp.post.title}</h3>
+        <p className="sp-body">{sp.post.body}</p>
+        <CopyButton text={postText} />
+        <div className="callout todo">
+          <h4>📷 같이 올릴 사진</h4>
+          <p>{sp.post.photo}</p>
+        </div>
+        <details className="howto">
+          <summary>소식 올리는 방법 (처음이면 눌러 보세요)</summary>
+          <ol className="steps">
+            <li>위의 <b>📋 글 복사하기</b>를 누릅니다.</li>
+            <li>휴대폰에서 <b>네이버 스마트플레이스</b> 앱을 열고 <b>도화원기 김포본점</b>을 누릅니다.</li>
+            <li><b>소식</b> 메뉴 → <b>새 소식 쓰기</b>(또는 <b>+</b>)를 누릅니다.</li>
+            <li>글 칸을 길게 눌러 <b>붙여넣기</b>하고, 사진을 1장 이상 넣은 뒤 <b>등록</b>을 누릅니다.</li>
+          </ol>
+        </details>
+      </div>
+      <div className="card">
+        <p className="eyebrow">② 이번 주 쿠폰 아이디어</p>
+        <h3 className="card-title">🎟 {sp.coupon.name}</h3>
+        <p><b>조건:</b> {sp.coupon.condition}</p>
+        <p className="muted">{sp.coupon.why}</p>
+        <p className="muted small">쿠폰은 사장님이 정해서 직접 만드세요. 서비스 메뉴·조건은 바꿔도 됩니다.</p>
+      </div>
+      <div className="card">
+        <p className="eyebrow">③ 이번 주 스마트플레이스 할 일</p>
+        {sp.todos.map((t, i) => (
+          <details key={i} className="article" open={i === 0}>
+            <summary>
+              <span className="a-title">
+                {i + 1}. {t.title}
+              </span>
+            </summary>
+            <div className="a-body">
+              <p className="muted">{t.why}</p>
+              <ol className="steps">
+                {t.steps.map((s, j) => (
+                  <li key={j}>{s}</li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function BriefingView({ b }: { b: Briefing }) {
   const newsCount = b.categories.reduce((n, c) => n + c.articles.length, 0);
   return (
@@ -105,6 +163,7 @@ export default function BriefingView({ b }: { b: Briefing }) {
       <nav className="chips" aria-label="바로가기">
         <a href="#summary">요약</a>
         <a href="#news">뉴스 {newsCount}</a>
+        {b.smartplace && <a href="#smartplace">스마트플레이스</a>}
         <a href="#marketing">마케팅</a>
         <a href="#growth">사장님 성장</a>
         <Link href="/archive">지난 브리핑</Link>
@@ -123,6 +182,8 @@ export default function BriefingView({ b }: { b: Briefing }) {
         <p className="eyebrow">월 5,000만 원 목표 · 오늘의 한 수</p>
         <Steps card={b.goalAction} />
       </section>
+
+      {b.smartplace && <SmartPlaceSection sp={b.smartplace} />}
 
       <section id="news">
         <h2 className="section-title">분야별 뉴스</h2>
