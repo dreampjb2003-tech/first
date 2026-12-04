@@ -55,4 +55,5 @@
   - GitHub Actions 실패 원인: Secrets 3개 모두 비어 있음(Not logged in). 카카오 키는 Blob에 있어 Secret 불필요. CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN 필요
 - [x] 스마트플레이스 도우미(사장님 기능 1순위): 매주 월요일(또는 `--smartplace`, 7일 지나면) AI가 소식 글·쿠폰 아이디어·할 일 3개 → Blob `smartplace/latest.json`, 브리핑에 `smartplace`로 붙여 그 주 내내 표시, [글 복사하기] 단추. 네이버는 자동 글쓰기 불가 → 사장님이 붙여넣기
   - 다음 후보: 리뷰 답글 도우미, 숫자 기록장(주 1회 유입·예약·매출), 경쟁점 모니터링
+- 메뉴 설명 초안 2차: `docs/menu-descriptions.md` (POS 사진 기준 전체 메뉴·세트 2~8인). 매장 POS는 **POSBANK**. ❓ 4인 세트 POS 74,900원 vs 셀링포인트 문서 74,000원 확인 중
 - 사장님: 58세, 인터넷 느림 → 초등학생 수준 쉬운 말, 예시, 한 번에 한 단계, 사진(스크린샷)으로 확인
