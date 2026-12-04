@@ -31,11 +31,13 @@ export async function POST(req: Request) {
     key = raw;
   }
   if (!key) return page("키가 비어 있어요", "REST API 키를 붙여넣어 주세요.", 400);
-  if (connected) return page("이미 연결되어 있어요 ✅", "매일 아침 카톡으로 브리핑이 갑니다.");
+  // 이미 연결돼 있어도, 저장된 것과 같은 키를 직접 붙여넣었다면 주인으로 보고 다시 연결 허용 (다른 카카오 계정으로 바꿀 때)
+  if (connected && raw !== key) return page("이미 연결되어 있어요 ✅", "매일 아침 카톡으로 브리핑이 갑니다.");
   const url = new URL(`${KAUTH}/oauth/authorize`);
   url.searchParams.set("client_id", key);
   url.searchParams.set("redirect_uri", `${siteUrl()}/api/kakao/callback`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", "talk_message");
+  url.searchParams.set("prompt", "login"); // 매번 계정을 다시 고르게 해서, 휴대폰 카톡과 같은 계정으로 연결하기 쉽게
   return NextResponse.redirect(url.toString(), 303);
 }
