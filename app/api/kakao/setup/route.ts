@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasStore, getJSON, putJSON, getKakaoKey } from "@/lib/blobstore.mjs";
-import { KAUTH, TOKEN_KEY, siteUrl } from "@/lib/kakao-shared.mjs";
+import { KAUTH, TOKEN_KEY, siteUrl, getAccessToken } from "@/lib/kakao-shared.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,9 @@ function page(title: string, msg: string, status = 200) {
 export async function POST(req: Request) {
   if (!hasStore()) return page("저장소 없음", "저장소 연결이 아직 안 되어 있습니다.", 500);
   const t = await getJSON<{ refresh_expires_at?: number }>(TOKEN_KEY).catch(() => null);
-  const connected = !!t && (t.refresh_expires_at ?? 0) > Date.now();
+  // 토큰이 있어도 갱신이 실패하면(키 바뀜·시크릿 문제 등) 고장 난 연결로 보고 다시 연결을 허용
+  let connected = !!t && (t.refresh_expires_at ?? 0) > Date.now();
+  if (connected) connected = await getAccessToken().then(() => true, () => false);
   const form = await req.formData();
   const raw = String(form.get("key") ?? "").replace(/\s+/g, "");
   let key = await getKakaoKey();
