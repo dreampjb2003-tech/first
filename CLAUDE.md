@@ -47,12 +47,11 @@
 - [x] 카톡 발송 코드·자동 실행 설정 파일 작성 (실제 발송은 키 받은 뒤 확인)
 - [x] GitHub 연결 완료, main에 합침(사장님 허락)
 - [x] 5. Vercel 배포(CLI 로그인은 기기 승인 방식) + Blob 저장소 연결, 11/30 브리핑 업로드 완료
-- [ ] 6-준비: 카카오 콘솔(사장님) → KAKAO_REST_API_KEY를 Vercel 환경변수 + GitHub Secrets에. 카카오 콘솔에 사이트 도메인 https://dohwa-briefing.vercel.app, 리다이렉트 URI https://dohwa-briefing.vercel.app/api/kakao/callback 등록 → 사장님이 /api/kakao/login 열어 연결
-- [ ] 6. 카톡 발송
+- [x] 6-준비: 카카오 콘솔(사장님) → KAKAO_REST_API_KEY를 Vercel 환경변수 + GitHub Secrets에. 카카오 콘솔에 사이트 도메인 https://dohwa-briefing.vercel.app, 리다이렉트 URI https://dohwa-briefing.vercel.app/api/kakao/callback 등록 → 사장님이 /api/kakao/login 열어 연결
+- [x] 6. 카톡 발송 (12/4 사장님 휴대폰 나와의 채팅 도착 확인. 원인: 다른 계정 + 메시지 동의 체크 누락)
 - [ ] 7. GitHub Actions 매일 자동 실행 (Secrets: CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN, KAKAO_REST_API_KEY)
 - [ ] 8. 실사용 후 다듬기
 - [x] /setup에 '시험 카톡 보내기' 단추(1분 1회). 토큰 갱신은 `lib/kakao-shared.mjs`의 getAccessToken 공통. 연결 고장(갱신 실패) 시 또는 같은 키를 붙여넣으면 다시 연결 허용, 카카오 로그인은 prompt=login(QR로 휴대폰 계정 고르기)
-  - 12/4 상태: 시험 발송 '보냈어요'인데 휴대폰 나와의 채팅에 없음 → 다른 카카오 계정으로 연결된 듯. QR 로그인으로 다시 연결 안내함. 클라이언트 시크릿 끄기 안내함(KOE010)
   - GitHub Actions 실패 원인: Secrets 3개 모두 비어 있음(Not logged in). 카카오 키는 Blob에 있어 Secret 불필요. CLAUDE_CODE_OAUTH_TOKEN, BLOB_READ_WRITE_TOKEN 필요
 - [x] 스마트플레이스 도우미(사장님 기능 1순위): 매주 월요일(또는 `--smartplace`, 7일 지나면) AI가 소식 글·쿠폰 아이디어·할 일 3개 → Blob `smartplace/latest.json`, 브리핑에 `smartplace`로 붙여 그 주 내내 표시, [글 복사하기] 단추. 네이버는 자동 글쓰기 불가 → 사장님이 붙여넣기
   - 다음 후보: 리뷰 답글 도우미, 숫자 기록장(주 1회 유입·예약·매출), 경쟁점 모니터링
