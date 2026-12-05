@@ -124,6 +124,7 @@ function SmartPlaceSection({ sp }: { sp: SmartPlace }) {
         <p className="muted">{sp.coupon.why}</p>
         <p className="muted small">쿠폰은 사장님이 정해서 직접 만드세요. 서비스 메뉴·조건은 바꿔도 됩니다.</p>
       </div>
+      <a className="btn" href="/reply" style={{ textAlign: "center", fontSize: 17 }}>✍️ 리뷰 답글 도우미 열기</a>
       <div className="card">
         <p className="eyebrow">③ 이번 주 스마트플레이스 할 일</p>
         {sp.todos.map((t, i) => (
