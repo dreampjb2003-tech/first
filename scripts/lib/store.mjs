@@ -37,7 +37,7 @@ export async function saveBriefing(b) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(path.join(OUT, `briefing-${b.date}.json`), JSON.stringify(b, null, 2));
 
-  const ids = [...b.marketing.videos, ...b.growth.videos].map((v) => v.videoId).filter(Boolean);
+  const ids = [...b.marketing.videos, ...b.growth.videos, ...(b.school ?? []).flatMap((t) => t.videos)].map((v) => v.videoId).filter(Boolean);
   let hist = (await readHistory()).filter((h) => h.date !== b.date);
   hist.push({ date: b.date, ids });
   hist = hist.slice(-30);

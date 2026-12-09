@@ -7,8 +7,8 @@ const BODY_PER_CAT = 6; // 본문까지 읽어 올 상위 기사 수
 const BLOCK_SOURCE = /블로그|blog|tistory|vietnam\.vn|laodong|youtube/i;
 const BLOCK_HOST = /\.vn$|blog\.naver\.com|tistory\.com|brunch\.co\.kr|youtube\.com/i;
 
-function rssUrl(q) {
-  return `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:2d")}&hl=ko&gl=KR&ceid=KR:ko`;
+function rssUrl(q, when = "2d") {
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:" + when)}&hl=ko&gl=KR&ceid=KR:ko`;
 }
 
 // 구글이 잠깐 막을 때(429/503)를 대비해 기다렸다가 최대 4번 시도
@@ -31,6 +31,24 @@ function parseItems(xml) {
     if (source && title.endsWith(" - " + source)) title = title.slice(0, -(source.length + 3));
     return { title, gnLink: get("link"), publishedAt: new Date(get("pubDate")).toISOString(), source, sourceUrl };
   });
+}
+
+// 사업가 수업용: 한 검색어로 기간을 넓혀(기본 30일) 기사 후보 찾기. 블로그·해외 제외.
+export async function searchNews(q, when = "30d", limit = 8) {
+  const items = parseItems((await getWithRetry(rssUrl(q, when))).text);
+  const seen = new Set();
+  const out = [];
+  for (const it of items) {
+    let host = "";
+    try { host = new URL(it.sourceUrl).hostname; } catch {}
+    if (BLOCK_SOURCE.test(it.source) || BLOCK_HOST.test(host)) continue;
+    const k = norm(it.title);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push({ ...it, url: it.gnLink });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 const norm = (t) => t.replace(/\[[^\]]*\]|\([^)]*\)|[^가-힣a-zA-Z0-9]/g, "").slice(0, 18);

@@ -200,3 +200,35 @@ section { scroll-margin-top: 56px; }
 .btn.copy { width: 100%; border: 0; font-size: 17px; cursor: pointer; margin: 4px 0 12px; }
 .howto { margin-top: 10px; }
 .howto > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+/* 사업가 수업 */
+.progress { border-color: var(--accent); }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bar { height: 8px; background: var(--chip); border-radius: 99px; margin: 8px 0 6px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--todo); transition: width .3s; }
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { padding: 6px 0; border-top: 1px solid var(--line); }
+.checks li:first-child { border-top: 0; }
+.checks label, .done-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.checks input, .done-check input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--todo); }
+.checks .done { text-decoration: line-through; color: var(--muted); }
+.done-check { margin-top: 8px; font-weight: 700; color: var(--todo); }
+.track summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.track summary::-webkit-details-marker { display: none; }
+.track[open] summary { margin-bottom: 8px; }
+.track summary .card-title { margin: 0; }
+.track summary::after { content: "펼쳐 보기 ▾"; font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 4px; }
+.track[open] summary::after { content: "접기 ▴"; }
+.track-essence { border-left: 4px solid #e0683c; }
+.track-value { border-left: 4px solid #d9a400; }
+.track-marketing { border-left: 4px solid #3f7fd6; }
+.question { background: var(--goal-soft); }
+.question h4 { color: var(--goal); }
+.mat { display: flex; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--text); }
+.roadmap { list-style: none; margin: 0; padding: 0; }
+.roadmap li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+.roadmap li:first-child { border-top: 0; }
+.roadmap .n { flex: none; width: 34px; font-weight: 700; color: var(--muted); }
+.roadmap .now { color: var(--accent); font-weight: 700; }
+.roadmap .past { color: var(--muted); }
+.stage { font-size: 12px; font-weight: 700; color: var(--goal); margin: 10px 0 0; }

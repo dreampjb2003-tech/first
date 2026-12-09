@@ -214,3 +214,74 @@ ${picksText || "(없음)"}
 - 리뷰 개수·별점 숫자는 쓰지 마세요. "빨리 나온다" 금지. 경쟁사 언급 금지.`;
   return runClaude(prompt, SMARTPLACE_SCHEMA, "스마트플레이스");
 }
+
+// ===== 사업가 수업 (본질 강화 · 절대가치 · 마케팅) =====
+const pick = (desc) => ({
+  type: "array",
+  description: desc,
+  items: { type: "object", properties: { id: str, takeaway: { type: "string", description: "이 자료에서 배울 점 1~2문장" } }, required: ["id", "takeaway"] },
+});
+const SCHOOL_SCHEMA = {
+  type: "object",
+  properties: {
+    tracks: {
+      type: "array",
+      description: "과목 3개 (essence, value, marketing 순서)",
+      items: {
+        type: "object",
+        properties: {
+          key: str,
+          oneLine: { type: "string", description: "오늘 수업 한 줄 정리 35자 이내 (카톡용)" },
+          concept: { type: "string", description: "오늘 강의 개념 설명 4~6문장. 초등학생도 알 쉬운 말, 생활 속 비유 1개" },
+          example: { type: "string", description: "도화원기에 적용하면? 2~4문장. 문서의 실제 사실만" },
+          whyGrow: { type: "string", description: "사업을 키우는(월 5,000만 원·확장) 데 이 개념이 왜 중요한지 1~2문장" },
+          todo: {
+            type: "object",
+            properties: { title: str, steps: { type: "array", items: str, description: "2~4단계" } },
+            required: ["title", "steps"],
+            description: "오늘 30분 안에, 돈 거의 안 들이고 할 실천 1가지",
+          },
+          question: { type: "string", description: "오늘 잠들기 전 스스로 답해 볼 질문 1개" },
+          articles: pick("아래 [기사 후보]에서 오늘 강의에 정말 도움 되는 것 0~2개. 없으면 빈 배열"),
+          videos: pick("아래 [영상 후보] 또는 [이상한마케팅 영상]에서 오늘 강의에 맞는 것 1~2개. id에는 videoId"),
+        },
+        required: ["key", "oneLine", "concept", "example", "whyGrow", "todo", "question", "articles", "videos"],
+      },
+    },
+  },
+  required: ["tracks"],
+};
+
+export async function makeSchool({ date, weekday, lessons, materials, isanghan, avoidIds = [] }) {
+  const blocks = lessons.map((l) => {
+    const m = materials[l.key] ?? { news: [], videos: [] };
+    const news = m.news.map((n, i) => `- id: ${l.key}-n${i} | ${n.title} | ${n.source} | ${n.publishedAt.slice(0, 10)}`).join("\n") || "(없음)";
+    return `## 과목 key=${l.key} · ${l.name} (${l.no}/${l.total}강, ${l.stage} 단계${l.round > 1 ? `, ${l.round}회차 복습` : ""})
+과목 목표: ${l.goal}
+오늘 강의 제목: ${l.title}
+[기사 후보]
+${news}
+[영상 후보]
+${videoList(m.videos) || "(없음)"}`;
+  }).join("\n\n");
+  const avoid = avoidIds.length ? `\n최근 7일 안에 이미 추천한 영상(되도록 피하기): ${avoidIds.join(", ")}` : "";
+  const prompt = `오늘은 ${date} (${weekday}요일)입니다.
+사장님은 도화원기를 키워 '진짜 사업가'가 되는 과정을 매일 공부하고 계십니다. 세 과목을 매일 하나씩 배웁니다.
+- 본질 강화: 요리·손님 경험 자체를 단단하게
+- 절대가치(평판·브랜드): 손님이 리뷰·입소문·사진으로 판단하는 실제 평판. (리뷰가 넘치는 시대에는 손님이 광고보다 '경험한 사람들의 평가'로 가게를 고른다는 개념)
+- 마케팅: 좋은 요리와 평판을 필요한 손님이 찾을 수 있게 알리기
+순서가 중요합니다: 본질이 좋아야 평판이 쌓이고, 평판이 있어야 마케팅이 효과를 냅니다. 오늘 세 강의가 서로 어떻게 이어지는지도 자연스럽게 짚어 주세요. (세 과목은 같은 날 함께 배웁니다. "어제 배운"처럼 쓰지 마세요.)
+
+[쓰는 법]
+- 사장님은 58세, 마케팅 용어에 익숙하지 않습니다. 어려운 말(포지셔닝, 퍼널 등)은 쓰지 말거나 바로 쉬운 말로 풀어 주세요.
+- 비서가 챙겨 주듯 따뜻하지만 짧게. 강의는 '기초→실전→확장' 단계에 맞는 깊이로.
+- 기사·영상은 반드시 아래 후보 id만 쓰세요. 지어내지 마세요. 책 제목·저자·통계도 지어내지 마세요.
+- 도화원기 숫자는 셀링포인트 문서에 있는 것만. 리뷰 개수 숫자 금지.
+- 기사는 제목만 보고 고릅니다. 제목으로 내용이 확실하지 않으면 고르지 마세요.${avoid}
+
+${blocks}
+
+[이상한마케팅 영상] (어느 과목에든 맞으면 골라도 됨)
+${videoList(isanghan) || "(없음)"}`;
+  return runClaude(prompt, SCHOOL_SCHEMA, "사업가 수업");
+}

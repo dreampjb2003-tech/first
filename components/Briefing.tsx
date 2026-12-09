@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Article, Briefing, SmartPlace, StepCard, Video } from "@/lib/types";
 import CopyButton from "./CopyButton";
+import School from "./School";
 import { BRIEFING_NAME, CHANNELS, TOOLS } from "@/lib/config";
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -163,6 +164,7 @@ export default function BriefingView({ b }: { b: Briefing }) {
 
       <nav className="chips" aria-label="바로가기">
         <a href="#summary">요약</a>
+        {b.school && <a href="#school">사업가 수업</a>}
         <a href="#news">뉴스 {newsCount}</a>
         {b.smartplace && <a href="#smartplace">스마트플레이스</a>}
         <a href="#marketing">마케팅</a>
@@ -183,6 +185,8 @@ export default function BriefingView({ b }: { b: Briefing }) {
         <p className="eyebrow">월 5,000만 원 목표 · 오늘의 한 수</p>
         <Steps card={b.goalAction} />
       </section>
+
+      {b.school && b.school.length > 0 && <School tracks={b.school} date={b.date} />}
 
       {b.smartplace && <SmartPlaceSection sp={b.smartplace} />}
 

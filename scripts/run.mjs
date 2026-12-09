@@ -2,7 +2,8 @@
 import { collectNews, decodeGoogleNews } from "./lib/news.mjs";
 import { sleep } from "./lib/net.mjs";
 import { collectYouTube } from "./lib/youtube.mjs";
-import { summarizeNews, makeFinal, makeSmartplace } from "./lib/ai.mjs";
+import { summarizeNews, makeFinal, makeSmartplace, makeSchool } from "./lib/ai.mjs";
+import { todayLessons, collectSchool } from "./lib/school.mjs";
 import { saveBriefing, getRecentVideoIds, hasStore, getSmartplace, saveSmartplace } from "./lib/store.mjs";
 import { kstToday } from "./lib/net.mjs";
 import { LESSON_TOPICS, ISANGHAN_CHANNEL } from "./lib/queries.mjs";
@@ -28,9 +29,19 @@ async function main() {
   issues.push(...y.issues);
   const yt = y.youtube;
 
-  console.log("3) AI 뉴스 해설 (claude -p, sonnet)");
+  console.log("2-2) 사업가 수업 자료 찾기 (본질·절대가치·마케팅)");
+  const lessons = todayLessons(date);
+  const sc = await collectSchool(lessons);
+  issues.push(...sc.issues);
+  const recentIds = await getRecentVideoIds(date);
+
+  console.log("3) AI 뉴스 해설 + 사업가 수업 (claude -p, sonnet, 동시에)");
   const t1 = Date.now();
-  const cats = await summarizeNews(n.news, date);
+  const [cats, schoolAi] = await Promise.all([
+    summarizeNews(n.news, date),
+    makeSchool({ date, weekday, lessons, materials: sc.materials, isanghan: yt.isanghan, avoidIds: recentIds })
+      .catch((e) => { issues.push(`사업가 수업 만들기 실패: ${String(e.message).slice(0, 120)}`); return null; }),
+  ]);
   console.log(`   ${Math.round((Date.now() - t1) / 1000)}초`);
 
   // AI가 고른 id를 실제 후보와 맞춰 본다 (원문 링크·제목은 프로그램이 넣음 → 지어낸 링크 없음)
@@ -71,7 +82,6 @@ async function main() {
     .join("\n");
 
   console.log("4) AI 종합 브리핑 (핵심 3가지·목표·마케팅·사장 공부)");
-  const recentIds = await getRecentVideoIds(date);
   const t2 = Date.now();
   const f = await makeFinal({ date, weekday, picksText, youtube: yt, recentIds, lessonTopic });
   console.log(`   ${Math.round((Date.now() - t2) / 1000)}초`);
@@ -106,6 +116,34 @@ async function main() {
   mVideos = mVideos.slice(0, 3);
   if (mVideos.length < 3) issues.push(`추천 영상이 ${mVideos.length}개뿐`);
 
+  // 사업가 수업: AI가 고른 기사·영상을 실제 후보와 맞춰 보고, 기사는 원문 주소로 변환
+  const school = [];
+  for (const l of lessons) {
+    const a = schoolAi?.tracks.find((t) => t.key === l.key);
+    if (!a) { if (schoolAi) issues.push(`사업가 수업 '${l.name}' 내용이 빠짐`); continue; }
+    const m = sc.materials[l.key];
+    const articles = [];
+    for (const p of a.articles.slice(0, 2)) {
+      const it = m.news[Number(String(p.id).split("-n").pop())];
+      if (!it || !String(p.id).startsWith(l.key + "-n")) { issues.push(`수업: 없는 기사 id(${p.id}) 제외`); continue; }
+      let url = it.url;
+      try { url = await decodeGoogleNews(it.gnLink); } catch {}
+      await sleep(400);
+      articles.push({ title: it.title, source: it.source, url, takeaway: p.takeaway });
+    }
+    const vmap = new Map([...m.videos, ...yt.isanghan].map((v) => [v.videoId, v]));
+    const videos = a.videos.slice(0, 2).map((p) => {
+      const v = vmap.get(p.id);
+      if (!v) { issues.push(`수업: 없는 영상(${p.id}) 제외`); return null; }
+      return { title: v.title, source: v.channel, url: v.url, videoId: v.videoId, thumbnail: v.thumbnail, takeaway: p.takeaway };
+    }).filter(Boolean);
+    school.push({
+      key: l.key, name: l.name, no: l.no, total: l.total, stage: l.stage, round: l.round, title: l.title,
+      oneLine: a.oneLine, concept: a.concept, example: a.example, whyGrow: a.whyGrow,
+      todo: a.todo, question: a.question, articles, videos,
+    });
+  }
+
   // 스마트플레이스 도우미: 월요일(또는 --smartplace, 또는 7일 넘게 안 만들었으면) 새로 만들고, 아니면 이번 주 것을 그대로
   let smartplace = await getSmartplace().catch(() => null);
   const stale = !smartplace || Date.parse(date) - Date.parse(smartplace.weekOf) >= 7 * 864e5;
@@ -129,6 +167,7 @@ async function main() {
     marketing: { tip: f.marketingTip, videos: mVideos },
     growth: { lesson: { topic: lessonTopic, ...f.lesson }, articles: byKey.growth ?? [], videos: gVideos },
     ...(smartplace ? { smartplace } : {}),
+    ...(school.length ? { school } : {}),
     issues,
   };
 
